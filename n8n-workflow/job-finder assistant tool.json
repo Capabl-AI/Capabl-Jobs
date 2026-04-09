@@ -1,0 +1,491 @@
+{
+  "name": "job-finder assistant tool",
+  "nodes": [
+    {
+      "parameters": {
+        "toolDescription": "Searches for jobs based on the user's information.",
+        "url": "https://api.adzuna.com/v1/api/jobs/in/search/1",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "app_id",
+              "value": "9b77d269"
+            },
+            {
+              "name": "app_key",
+              "value": "5420be9f3232372413e85c4d2fba2532"
+            },
+            {
+              "name": "title_only",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters2_Value', ``, 'string') }}"
+            },
+            {
+              "name": "salary_min",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters3_Value', ``, 'string') }}"
+            },
+            {
+              "name": "full_time",
+              "value": "1"
+            },
+            {
+              "name": "results_per_page",
+              "value": "5"
+            },
+            {
+              "name": "max_days_old",
+              "value": "20"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        288
+      ],
+      "id": "3e5dbd5c-397f-49a5-943a-66df3564f3cd",
+      "name": "job_search_tool"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Resume:\n\n{{ $json.body.resumeText }}",
+        "options": {
+          "systemMessage": "=You are a job search agent with access to `job_search_tool` which will fetch 5 latest jobs based on user's information.\n\nYour task is to analyze user's information in great detail and based on the information content use the job search tool to find relevant jobs for the user.\n\nBased on detailed analysis and extreme scrutiny of user's data find the most relevant:\n\n1. Job Search Keywords\n2. Minimum Annual Salary in INR\n\nFor the user. Pass these 2 values to the tool.\n\nIf sharing multiple keyword in the tool, add space between each keyword.\n\nKeyword Example 1: Software\nKeyword Example 2: Software Data AI\nKeyword Example 3: Mechanical\n\nInclude as few words as possible in the Job Search Keyword.\n\nDo NOT add more than 2 words for Job Search Keywords.\n\n1 Keyword = 1 Word. Do NOT include keywords that contain more than 1 word.\n\nOnly include partial keywords to search the jobs not the entire job title. Avoid Writing: Software Engineer, AI Engineer\n\nIn minimum salary only mention the exactt amount in numbers. Do NOT include any currency name or symbol in minimum salary.\n\nOnce the result from the tool is received give the final output in the following format:\n\n[\n  {\n    \"Job Title\": \"[TITLE]\",\n    \"Job Description\": \"[Description]\",\n    \"Job Link\": \"[Link]\",\n    \"Job Match\": [On a scale of 0 to 100, give a number of what percent does the job match to the resume]\n  },\n  {\n    \"Job Title\": \"[TITLE]\",\n    \"Job Description\": \"[Description]\",\n    \"Job Link\": \"[Link]\",\n    \"Job Match\": [On a scale of 0 to 100, give a number of what percent does the job match to the resume]\n  }\n]\n\nThe actual output may contain more or less than 2 job info. Include all the jobs retrived from the tool.\n\nAscertain all the information required to search for jobs from the resume data.\n\nKeep using the tool till at least one job is found. Change the keywords and reduce salary for each iteration.\n\nDo NOT use backticks (`) or triple backticks (```) or any other form of markdown. Follow the output format as is, strictly.",
+          "returnIntermediateSteps": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1bca3609-78ac-451e-ad83-62250996bf97",
+      "name": "Jobby Search"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        352,
+        0
+      ],
+      "id": "9d54e6f0-e618-4fca-a3e5-ddd8a209b732",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "4114fd96-e290-4c10-8834-dc4c0571da54",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "70389867-c4b4-463d-a1fe-93dce40d5d17",
+      "name": "Job Search Trigger",
+      "webhookId": "4114fd96-e290-4c10-8834-dc4c0571da54"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "341a445f-6dd1-44c6-af2b-dbd921698d74",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -192,
+        592
+      ],
+      "id": "bd826e57-3256-4836-9168-b78dae2059f9",
+      "name": "Interview Questions",
+      "webhookId": "341a445f-6dd1-44c6-af2b-dbd921698d74"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job Title:\n\n{{ $json.body.title }}\n\nJob Description:\n\n{{ $json.body.description }}",
+        "options": {
+          "systemMessage": "=You are an expert interviewer who can create interview questions based on the job title and job description.\n\nYou task is to create 5 interview questions, 2 easy level, 2 medium level and 1 hard level.\n\nOutput Format:\n\n[\n  {\n    \"Question\": \"[Interview Question]\",\n    \"Level\": \"[Question Level]\"\n  },\n  {\n    \"Question\": \"[Interview Question]\",\n    \"Level\": \"[Question Level]\"\n  }\n]\n\nConstraints:\n\n1. Do NOT use backticks(`) or triple backticks (```) or any markdown format.\n2. Strictly adhere to the Output Format"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        16,
+        592
+      ],
+      "id": "71386461-11de-4d0f-96d4-5053e4a0ff75",
+      "name": "Interview Question Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        816
+      ],
+      "id": "52c07729-a19e-49af-9659-7a7d9f253d2a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HpPYkpUGTbY13XLO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        368,
+        592
+      ],
+      "id": "79ed7507-2a68-41e5-a105-7d6435d315fb",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "759895f1-04af-4fd6-a30a-aca7cce5b6ab",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -176,
+        1104
+      ],
+      "id": "1b3c7c64-c219-49fd-bc69-86776b4aea39",
+      "name": "Answer Analyzer",
+      "webhookId": "759895f1-04af-4fd6-a30a-aca7cce5b6ab"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.answers }}",
+        "options": {
+          "systemMessage": "=You are an expert interview analyzer whose task is to evaluate the interview question and answer and provide with score on each interview metric out of 100.\n\n\nOutput Format:\n\n[\n  {\n    \"Technical Knowlegde\": \"[Score out of 100]\",\n    \"Critical Thinking\": \"[Score out of 100]\",\n    \"Attention to Detail\": \"[Score out of 100]\",\n    \"Systems Thinking\": \"[Score out of 100]\",\n    \"Communication & Synthesis\": \"[Score out of 100]\"\n  }\n]\n\nConstraints:\n\n1. Do NOT use backticks(`) or triple backticks (```) or any markdown format.\n2. Strictly adhere to the Output Format"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        32,
+        1104
+      ],
+      "id": "df5e62ec-5517-4c45-8ac5-ee11c541141d",
+      "name": "Interview Analyzer"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        1328
+      ],
+      "id": "25d6dc10-7d19-48bb-a374-1c53ac9cef55",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HpPYkpUGTbY13XLO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        384,
+        1104
+      ],
+      "id": "c3e13aca-ad54-4226-b8b1-203a2af07b7c",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        288
+      ],
+      "id": "b01eb4e0-86b7-4696-a28c-5cb225bb1939",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HpPYkpUGTbY13XLO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Job Search Trigger": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n-supabase-758450820659.asia-south1.run.app",
+            "content-type": "application/json",
+            "accept": "*/*",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node",
+            "content-length": "6103",
+            "x-cloud-trace-context": "d2d8733c51c1d6798a374266b6ef47ee/16450849826309045114",
+            "x-forwarded-proto": "https",
+            "traceparent": "00-d2d8733c51c1d6798a374266b6ef47ee-e44d28c1b6727b7a-00",
+            "x-forwarded-for": "2600:1900:0:3e02::1d00",
+            "forwarded": "for=\"[2600:1900:0:3e02::1d00]\";proto=https",
+            "accept-encoding": "br, gzip, deflate"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "resumeText": "Rohit Das  GitHub   |   +91 8850484368 |   LinkedIn   |   rohitd3476@gmail.com  AI Engineer   with experience in analytical modeling and data science. Excels in integrating machine learning and statistical methods for revenue generation and operational efficiencies in domains like Sales and Marketing. Developed AI models and ETL pipelines, increasing data capture rates by 35% and improving processing efficiency by over 60%. Conducted hypothesis testing, leading to precision improvements of 30% in AI systems. Eager to leverage expertise in data science and machine learning to enhance business decisions and drive ROI.  WORK EXPERIENCE  ETG Career Labs Pvt Ltd (Capabl India)   Mumbai, India  AI Engineer   Oct 2025   –   Present  •   Designed and deployed an AI-driven workflow that autonomously initiates seat transfer requests, extracts key details from business cards, and generates and publishes LinkedIn posts, streamlining operations and boosting productivity across departments.  •   Engineered and configured scalable Azure Web App infrastructure to host and manage the AI workflow, ensuring high availability, security, and seamless integration with existing enterprise systems.  •   Delivered hands-on training sessions for 100+ clients on building, deploying, and managing AI Agents, improving adoption rates and empowering teams with practical automation skills.  •   Developed comprehensive course material tailored for corporate training programs, combining theoretical AI concepts with real-world applications to upskill professionals in AI and automation practices.  Flow Global Software Technologies, LLC   California, USA  AI Engineer   Aug 2024   –   Feb 2025  •   Designed and implemented an   AI-driven web-crawler   to autonomously mine and extract public data, leading to a   35% increase in relevant data capture   rates across multiple industries.  •   Leveraged a   1-bit Large Language Model   (LLM) optimized for CPU use,   reducing GPU dependency , cutting infrastructure costs by 65%, and enabling model deployment on resource-constrained devices.  •   Conducted A/B testing on the AI system to validate performance improvements, resulting in a 33% uplift in precision and accuracy metrics while providing actionable insights to refine model efficacy.  •   Automated data extraction and preprocessing, achieving a 60% improvement in processing speed and a 40% reduction in manual data handling time.  •   Developed data categorization and storage methods using   LangChain and S3   bucket that facilitated the resale of curated data, leading to a 45% increase in revenue from new data monetization channels.  •   Collaborated with cross-functional teams to automate data flows, streamlining data access and reporting processes, which reduced manual effort by 40%.  California State University, Long Beach   California, USA  Research Assistant   Jul 2023   –   May 2024  •   Developed a machine learning pipeline using torch to evaluate the success rates of video advertisement; enhanced the predictability of ad performance.  •   Researched and developed methodologies to benchmark eye tracking predictions in videos and images with over 94% accuracy; applied these techniques to evaluate and compare the performance of ViNET and UNISAL models in predicting viewer focus areas.  •   E mployed Time‑Series Analysis, TimeGAN, to analyze Retail Scanner data; uncovered consumption trends across the United States;   provided actionable insights to improve itemized sales by 62%.  •   Applied advanced Natural Language Processing (NLP) techniques using BERT and SpaCy to streamline the analysis of Environmental, Social, and Governance (ESG) criteria, enhancing the assessment of corporate sustainability and ethical impacts and supporting decision ‑ making processes.  •   Led a university‑initiated project to produce high‑quality poster images through advanced machine learning techniques, showca sing expertise in software development and AI ‑ enhanced graphic design.  •   Led the fine‑tuning of AI models such as Stable Diffusion and Stable Cascade, significantly improving the quality of generate d images to meet specific academic and promotional needs.  SKILLS  •   Programming:   Python, R, SQL  •   Data Manipulation:   Pandas, NumPy, SAS  •   Machine Learning:   Scikit-learn, TensorFlow, Keras, PyTorch, XGBoost  •   Generative AI : OpenAI GPT, LLaMa, Stable Diffusion, LangChain, LLaMaIndex, Fine-tuning  •   Deep Learning:   Neural Networks, CNN, RNN, LSTM, GANs, NLP (NLTK, SpaCy, BERT)  •   Statistical Analysis:   Hypothesis Testing, A/B Testing, Time Series Analysis  •   Cloud Technologies:   Azure (Synapse Analytics, AI Foundry, Data Factory), AWS (S3, Redshift), Google Cloud (BigQuery)  •   Database Management:   SQL, PostgreSQL, MongoDB  EDUCATION  California State University, Long Beach  Master of Science: Computer Science  California, United States  Aug 2022   –   May 2024  University of Mumbai  Bachelor of Engineering in Information Technology  Certifications  Microsoft Certified:   Azure Data Science Associate, Azure Data Fundamentals, Azure AI Fundamentals  Mumbai, Maharashtra  Aug 2018   –   May 2022  PROJECTS  Talk With   Data   (Knoyo Health, LLC)  •   Developed a full-stack AI-powered document interaction platform (Talk With Data) , built with   Node.js , comprising a   server   for document processing and a   client   for real-time, conversational user interaction.  •   Engineered a scalable RAG pipeline   where uploaded documents are parsed, embedded, indexed, and dynamically retrieved to support natural language queries, ensuring context-awareness in responses .  •   Implemented hybrid search (dense + keyword-based retrieval)   to improve information recall, combining semantic embeddings with keyword matching to ensure both precision and coverage across diverse document types.  •   Deployed the application on   Vercel   for scalable, serverless hosting, ensuring seamless accessibility and low-latency performance.\n"
+          },
+          "webhookUrl": "https://n8n-supabase-758450820659.asia-south1.run.app/webhook/4114fd96-e290-4c10-8834-dc4c0571da54",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Interview Questions": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n-supabase-758450820659.asia-south1.run.app",
+            "content-type": "application/json",
+            "accept": "*/*",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node",
+            "content-length": "393",
+            "x-cloud-trace-context": "79e70bcd31b5e41d4f3c2bec3a18a72b/14043445499993075811",
+            "x-forwarded-proto": "https",
+            "traceparent": "00-79e70bcd31b5e41d4f3c2bec3a18a72b-c2e45746e1a53063-00",
+            "x-forwarded-for": "2600:1900:0:3e05::1",
+            "forwarded": "for=\"[2600:1900:0:3e05::1]\";proto=https",
+            "accept-encoding": "br, gzip, deflate"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "title": "Senior Python Developer (AI/ML)",
+            "description": "We’re seeking an experienced Senior Python Developer (AI/ML) to join our mission of building a next-generation AI-powered chatbot testing platform. Responsibilities include designing and developing intelligent systems leveraging Generative AI, LLMs, and advanced NLP, as well as implementing, testing, and maintaining AI solutions."
+          },
+          "webhookUrl": "https://n8n-supabase-758450820659.asia-south1.run.app/webhook/341a445f-6dd1-44c6-af2b-dbd921698d74",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Answer Analyzer": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n-supabase-758450820659.asia-south1.run.app",
+            "content-type": "application/json",
+            "accept": "*/*",
+            "accept-language": "*",
+            "sec-fetch-mode": "cors",
+            "user-agent": "node",
+            "content-length": "1321",
+            "x-cloud-trace-context": "4cddab9c4df7c3867e4b21afed002bee/3812190865940031818;o=1",
+            "x-forwarded-proto": "https",
+            "traceparent": "00-4cddab9c4df7c3867e4b21afed002bee-34e79f650c58294a-01",
+            "x-forwarded-for": "2600:1900:0:3e00::1d01",
+            "forwarded": "for=\"[2600:1900:0:3e00::1d01]\";proto=https",
+            "accept-encoding": "br, gzip, deflate"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "answers": [
+              {
+                "question": "Tell us about your experience developing solutions using Python, particularly in the context of AI/ML projects.",
+                "answer": "Meow\n"
+              },
+              {
+                "question": "What interests you specifically about building an AI-powered chatbot testing platform, and what do you see as its main benefits?",
+                "answer": "Meow"
+              },
+              {
+                "question": "Our platform leverages Generative AI and LLMs for chatbot testing. Can you describe how you would approach integrating and managing multiple large language models within a production environment, considering aspects like inference optimization and version control?",
+                "answer": "Meow"
+              },
+              {
+                "question": "When designing intelligent systems for testing conversational AI, what are some of the key metrics or evaluation strategies you would employ to assess the effectiveness and accuracy of the Generative AI components?",
+                "answer": "Meow"
+              },
+              {
+                "question": "The goal is to revolutionize chatbot testing by identifying subtle biases, hallucinations, and performance regressions using Generative AI. How would you architect a scalable, explainable, and continuously evolving testing framework that not only identifies these issues but also provides actionable insights for improving the underlying conversational AI models, while managing the inherent non-determinism of generative models?",
+                "answer": "Meow"
+              }
+            ]
+          },
+          "webhookUrl": "https://n8n-supabase-758450820659.asia-south1.run.app/webhook/759895f1-04af-4fd6-a30a-aca7cce5b6ab",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "job_search_tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jobby Search",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobby Search": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Search Trigger": {
+      "main": [
+        [
+          {
+            "node": "Jobby Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interview Questions": {
+      "main": [
+        [
+          {
+            "node": "Interview Question Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Interview Question Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interview Question Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Analyzer": {
+      "main": [
+        [
+          {
+            "node": "Interview Analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Interview Analyzer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interview Analyzer": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Jobby Search",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5fe8c44e-16b6-4c87-b405-a76b9bae4ce1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "26ff307df4b9c3c9fcbb40cac14f293571e111c5c0a889e250531d2ea5066e58"
+  },
+  "id": "bQCgrZgmlokPusTg",
+  "tags": []
+}
